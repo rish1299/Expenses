@@ -47,30 +47,44 @@ main{padding-bottom:7rem}
 #amt{font-size:4rem;font-weight:700;text-align:center;border:0;background:none;width:100%}
 #hint{text-align:center;color:var(--mute);min-height:3rem}
 #cats .env{border-top:4px solid var(--c)}#extra .item button{color:var(--accent)}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+main{height:100%;display:flex;flex-direction:column;padding:.75rem 1rem 0}
+.page{flex:1;min-height:0;overflow-y:auto;padding-bottom:1rem}
+nav{display:flex;align-items:center;justify-content:space-around;padding:.5rem 0;border-top:1px solid var(--line)}
+nav button{border:0;background:none;color:var(--mute);font-size:.85rem}nav button.on{color:var(--accent);font-weight:700}
+#plus{position:static;transform:none;width:3.5rem;height:3.5rem;color:var(--on);font-size:2rem}
+#sheet{overflow:hidden;display:flex;flex-direction:column;padding-bottom:calc(.75rem + env(safe-area-inset-bottom,0px))}
+#sheet>button{align-self:flex-start;border-radius:50%}
+#f{flex:1;min-height:0;width:100%;margin:0 auto;gap:.5rem}
+#amt{font-size:3.5rem;padding:0}#hint{min-height:1.5rem}
+#chips{display:flex;gap:.5rem;overflow-x:auto;flex:none}#chips button{white-space:nowrap;border-radius:2rem}
+#chips button.on{background:var(--accent);color:var(--on)}
+.pair{display:flex;gap:.5rem}.pair #name{flex:1;user-select:text;-webkit-user-select:text}
+#keys{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr}
+#keys button{border:0;background:none;font-size:1.6rem;padding:0}
+#add{border-radius:2rem;padding:1rem}
 </style></head><body>
 <div id="splash"><p id="quote"></p><p id="by"></p></div>
 <main>
-<div class="row between">
-<button id="prev" aria-label="Previous month">‹</button><strong id="month"></strong><button id="next" aria-label="Next month">›</button>
-</div>
-<div class="row between"><p id="total"></p><select id="cur" aria-label="Currency"><option>₹</option><option>$</option><option>€</option><option>£</option><option>¥</option><option>AED </option></select></div>
-<p class="mute" id="left"></p>
-<div id="days"></div>
-<p class="mute" id="today"></p>
-
+<div class="row between"><button id="prev" aria-label="Previous cycle">‹</button><strong id="month"></strong><button id="next" aria-label="Next cycle">›</button></div>
 <p class="mute" id="status" role="status">Loading your expenses…</p>
-<div id="cats"></div>
-<div id="extra"></div>
-<div id="list"></div>
-<div class="row" style="margin-top:2rem"><button id="backup">Back up</button><button id="restore">Restore</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+<section class="page" id="p-home">
+<div class="row between"><p id="total"></p><select id="cur" aria-label="Currency"><option>₹</option><option>$</option><option>€</option><option>£</option><option>¥</option><option>AED </option></select></div>
+<p class="mute" id="left"></p><div id="days"></div><p class="mute" id="today"></p><p class="mute" style="margin-top:2rem">Version 3</p>
+</section>
+<section class="page" id="p-pockets" hidden><div id="cats"></div></section>
+<section class="page" id="p-history" hidden><div id="list"></div></section>
+<section class="page" id="p-plan" hidden><div id="extra"></div>
+<div class="row" style="margin-top:2rem"><button id="backup">Back up</button><button id="restore">Restore</button><input type="file" id="file" accept=".json,application/json" hidden></div></section>
+<nav><button data-p="home" class="on">Home</button><button data-p="pockets">Pockets</button><button id="plus" class="primary" aria-label="Add expense">+</button><button data-p="history">History</button><button data-p="plan">Plan</button></nav>
 </main>
-<button id="plus" class="primary" aria-label="Add expense">+</button>
 <div id="sheet" hidden><button id="close" aria-label="Close">✕</button>
 <form id="f">
-<input id="amt" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0" aria-label="Amount" required>
-<input id="name" placeholder="What was it for?" aria-label="Expense name" required maxlength="60" autocomplete="off">
-<input id="date" type="date" aria-label="Date" required>
+<input id="amt" readonly inputmode="none" placeholder="0" aria-label="Amount">
 <p id="hint"></p>
+<div id="chips"></div>
+<div class="pair"><input id="name" placeholder="Memo (optional)" aria-label="Memo" maxlength="60" autocomplete="off"><input id="date" type="date" aria-label="Date" required></div>
+<div id="keys"></div>
 <button class="primary" id="add" disabled>Log expense</button>
 </form></div>
 <script>
@@ -100,36 +114,12 @@ function write(id,data){queue=queue.then(()=>save(id,data)).then(()=>$("status")
 const saveMonth=k=>write(k,{items:months[k]});
 const savePrefs=()=>write("prefs",prefs);
 function ask(label,old,set){if(!ready)return;const v=prompt(label+" (0 to remove)",old||"");if(v===null)return;const x=+v.replace(/,/g,"");if(!(x>=0))return;set(x);savePrefs();render()}
-function hint(){const name=$("name").value,amt=+$("amt").value||0;if(!name){$("hint").textContent="";return}
-const c=guess(name),k=$("date").value.slice(0,7),L=prefs.env[c],spent=inCycle(startOf(new Date($("date").value+"T00:00"))).filter(x=>x.cat===c).reduce((a,x)=>a+x.amt,0),r=L-spent-amt;
-$("hint").textContent="From "+c+"."+(L?" "+money(Math.abs(r))+(r<0?" over":" left")+" after this.":"")}
-const all=()=>Object.values(months).flat();
-const startOf=d=>new Date(d.getFullYear(),d.getMonth()-(d.getDate()<prefs.payday?1:0),prefs.payday);
-const shift=(d,n)=>new Date(d.getFullYear(),d.getMonth()+n,d.getDate());
-const inCycle=a=>{const x=iso(a),y=iso(shift(a,1));return all().filter(i=>i.date>=x&&i.date<y)};
-const total_=a=>a.reduce((t,x)=>t+x.amt,0);
-function extras(items){
-const box=$("extra"),out=[],t=new Date(),today=iso(t);
-const line=(text,label,fn)=>{const r=el("div",0,"item");r.append(el("div",text));if(label){const b=el("button",label);b.onclick=()=>{if(ready)fn()};r.append(b)}out.push(r)};
-const done=()=>{savePrefs();render()};
-const num=q=>{const x=+(prompt(q)||"").replace(/,/g,"");return x>0?x:0};
-const days=new Set(all().map(x=>x.date));let d=new Date(),streak=0;if(!days.has(today))d.setDate(d.getDate()-1);while(days.has(iso(d))){streak++;d.setDate(d.getDate()-1)}
-out.push(el("h2","Recap"));
-line("🔥 "+streak+"-day logging streak");
-const prev=total_(inCycle(shift(view,-1))),now_=total_(items);
-if(prev)line(money(Math.abs(now_-prev))+(now_>prev?" more":" less")+" than the previous cycle");
-const big=items.slice().sort((a,b)=>b.amt-a.amt)[0];if(big)line("Biggest: "+big.name+" "+money(big.amt));
-line("Payday: day "+prefs.payday+" of the month","Change",()=>{const x=Math.round(num("Payday, 1 to 28"));if(x>=1&&x<=28){prefs.payday=x;view=startOf(new Date());done()}});
-out.push(el("h2","Bills"));
-const c=startOf(t);
-prefs.bills.forEach((b,i)=>{const paid=inCycle(c).some(x=>x.bill===b.id);let due=new Date(c.getFullYear(),c.getMonth(),b.day);if(due<c)due=shift(due,1);
-line(b.name+" "+money(b.amt)+(paid?" · paid ✓":" · due "+due.toLocaleDateString(undefined,{day:"numeric",month:"short"})),paid?"Remove":"Pay",()=>{if(paid){if(confirm("Remove this bill?")){prefs.bills.splice(i,1);done()}return}
-const k=today.slice(0,7);(months[k]=months[k]||[]).push({id:Date.now().toString(36),bill:b.id,name:b.name,amt:b.amt,date:today,cat:guess(b.name)});saveMonth(k);render()})});
-line("Monthly bills and instalments","+ Bill",()=>{const name=prompt("Bill name");if(!name)return;const amt=num("Amount"),day=Math.round(num("Due day, 1 to 28"));if(amt&&day>=1&&day<=28){prefs.bills.push({id:"b"+Date.now(),name,amt,day});done()}});
-out.push(el("h2","Goals"));
-prefs.goals.forEach((g,i)=>line(g.name+": "+money(g.saved)+" of "+money(g.target),g.saved>=g.target?"Remove":"+ Save",()=>{if(g.saved>=g.target){prefs.goals.splice(i,1);done();return}const x=num("Amount saved");if(x){g.saved+=x;done()}}));
-line("Save towards something","+ Goal",()=>{const name=prompt("Goal name");if(!name)return;const target=num("Target amount");if(target){prefs.goals.push({name,target,saved:0});done()}});
-box.replaceChildren(...out)}
+let picked="";
+function hint(){const name=$("name").value,amt=+$("amt").value||0,c=picked||guess(name),L=prefs.env[c];
+const spent=inCycle(startOf(new Date($("date").value+"T00:00"))).filter(x=>x.cat===c).reduce((a,x)=>a+x.amt,0),r=L-spent-amt;
+$("hint").textContent="From "+c+"."+(L?" "+money(Math.abs(r))+(r<0?" over":" left")+" after this.":"");
+$("add").textContent=amt?"Add "+money(amt):"Log expense";
+[...$("chips").children].forEach(b=>b.classList.toggle("on",b.textContent===c))}
 function render(){
 const items=inCycle(view).sort((a,b)=>b.date.localeCompare(a.date));
 const f=d=>d.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"2-digit"}),end=shift(view,1);end.setDate(end.getDate()-1);$("month").textContent=f(view)+" – "+f(end);
@@ -158,13 +148,16 @@ info.append(el("br"),sel);row.append(info,el("strong",money(x.amt)),del);out.pus
 if(!out.length&&ready)out.push(el("p","No expenses this month. Add one above.","mute"));
 $("list").replaceChildren(...out);extras(items)}
 $("f").onsubmit=e=>{e.preventDefault();if(!ready)return;
-const name=$("name").value.trim(),amt=+$("amt").value,date=$("date").value;if(!name||!(amt>0))return;
-const k=date.slice(0,7);(months[k]=months[k]||[]).push({id:Date.now().toString(36),name,amt,date,cat:guess(name)});
+const name=$("name").value.trim(),amt=+$("amt").value,date=$("date").value;if(!(amt>0))return;const cat=picked||guess(name);
+const k=date.slice(0,7);(months[k]=months[k]||[]).push({id:Date.now().toString(36),name:name||cat,amt,date,cat});
 saveMonth(k);view=startOf(new Date(date+"T00:00"));$("name").value=$("amt").value="";hint();$("sheet").hidden=true;render()};
 $("total").onclick=()=>ask("Monthly budget",prefs.budget,x=>prefs.budget=x);
-$("plus").onclick=()=>{$("date").value=iso(new Date());$("date").max=$("date").value;$("sheet").hidden=false;$("amt").focus()};
+$("plus").onclick=()=>{$("date").value=iso(new Date());$("date").max=$("date").value;picked="";$("amt").value=$("name").value="";$("sheet").hidden=false;hint()};
 $("close").onclick=()=>$("sheet").hidden=true;
 $("name").oninput=$("amt").oninput=$("date").onchange=hint;
+Object.keys(RULES).forEach(c=>{const b=el("button",c);b.type="button";b.onclick=()=>{picked=c;hint()};$("chips").append(b)});
+["1","2","3","4","5","6","7","8","9",".","0","⌫"].forEach(k=>{const b=el("button",k);b.type="button";b.onclick=()=>{let v=$("amt").value;v=k==="⌫"?v.slice(0,-1):v+k;if(/^\d{0,8}(\.\d{0,2})?$/.test(v))$("amt").value=v;hint()};$("keys").append(b)});
+document.querySelectorAll("nav [data-p]").forEach(t=>t.onclick=()=>{document.querySelectorAll("nav [data-p]").forEach(x=>{x.classList.toggle("on",x===t);$("p-"+x.dataset.p).hidden=x!==t})});
 $("prev").onclick=()=>{view.setMonth(view.getMonth()-1);render()};
 $("next").onclick=()=>{view.setMonth(view.getMonth()+1);render()};
 $("cur").onchange=()=>{if(ready){prefs.cur=$("cur").value;savePrefs()}render()};

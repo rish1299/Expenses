@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Expense log</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Expenses">
+<meta name="claude:search" content="A minimal daily expense tracker. Type a name and amount, and it is sorted into a category. Browse monthly totals and history for the past two years, with a money-saving quote on opening.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&family=Newsreader:ital,wght@1,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f5f8f6;--card:#fff;--ink:#12241d;--mute:#61736b;--line:#dce5e0;--accent:#176b47;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1a16;--card:#17251f;--ink:#e7f0eb;--mute:#93a89e;--line:#2a3d34;--accent:#6fd3a3;--on:#08150f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1a16;--card:#17251f;--ink:#e7f0eb;--mute:#93a89e;--line:#2a3d34;--accent:#6fd3a3;--on:#08150f}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:1.25rem 1rem 3rem}
+#splash{position:fixed;inset:0;z-index:9;background:var(--bg);display:grid;place-content:center;padding:2rem;text-align:center}
+#quote{font:italic 1.7rem/1.35 Newsreader,Georgia,serif;max-width:22rem}
+#by{color:var(--mute);margin-top:1rem}
+[hidden]{display:none!important}
+input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:.6rem;padding:.7rem;min-width:0}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:.5rem;align-items:center}
+.between{justify-content:space-between}
+#total{font-size:2.8rem;font-weight:700;font-variant-numeric:tabular-nums;margin:.5rem 0 0}
+.mute{color:var(--mute);font-size:.9rem}
+form{display:grid;grid-template-columns:1fr 7rem;gap:.5rem;margin:1.25rem 0}
+.primary{background:var(--accent);color:var(--on);border:0;font-weight:700}
+.cat{margin:.6rem 0}
+.bar{height:5px;background:var(--line);border-radius:3px}.bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+h2{font-size:1rem;margin:1.75rem 0 .5rem}
+.item{display:flex;gap:.5rem;align-items:center;border-bottom:1px solid var(--line);padding:.6rem 0}
+.item>div{flex:1;overflow-wrap:anywhere}
+.item select{border:0;background:none;color:var(--mute);padding:0;font-size:.85rem}
+.item select option{background:var(--card)}
+.item button{border:0;background:none;color:var(--mute)}
+</style></head><body>
+<div id="splash"><p id="quote"></p><p id="by"></p></div>
+<main>
+<div class="row between">
+<button id="prev" aria-label="Previous month">‹</button><strong id="month"></strong><button id="next" aria-label="Next month">›</button>
+</div>
+<div class="row between"><p id="total"></p><select id="cur" aria-label="Currency"><option>₹</option><option>$</option><option>€</option><option>£</option><option>¥</option><option>AED </option></select></div>
+<p class="mute" id="today"></p>
+<form id="f">
+<input id="name" placeholder="What did you buy?" aria-label="Expense name" required maxlength="60" autocomplete="off">
+<input id="amt" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="Amount" aria-label="Amount" required>
+<input id="date" type="date" aria-label="Date" required>
+<button class="primary" id="add" disabled>Add</button>
+</form>
+<p class="mute" id="status" role="status">Loading your expenses…</p>
+<div id="cats"></div>
+<div id="list"></div>
+<div class="row" style="margin-top:2rem"><button id="backup">Back up</button><button id="restore">Restore</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const quotes=[["A penny saved is a penny got.","Proverb"],["Beware of little expenses; a small leak will sink a great ship.","Benjamin Franklin"],["Take care of the pence, and the pounds will take care of themselves.","Proverb"],["Save first, then spend what is left.","A good habit"],["Every expense you write down is a choice you can see.","A reminder"],["Waste not, want not.","Proverb"]];
+const q=quotes[Math.random()*quotes.length|0];$("quote").textContent=q[0];$("by").textContent=q[1];
+const RULES={"Food & drink":"food lunch dinner breakfast coffee tea chai snack restaurant pizza burger biryani swiggy zomato juice cafe meal",
+"Groceries":"grocery groceries milk vegetable veggies fruit rice egg bread atta dal oil supermarket blinkit zepto bigbasket",
+"Transport":"uber ola cab taxi auto bus metro train fuel petrol diesel parking toll flight rapido",
+"Bills & home":"rent bill electricity water wifi internet mobile recharge gas maintenance emi insurance maid",
+"Health":"medicine doctor pharmacy hospital clinic gym dentist medical",
+"Shopping":"clothes shirt shoes amazon flipkart myntra phone gadget furniture bag",
+"Fun":"movie netflix spotify game party trip concert subscription hotel",
+"Education":"book books course fee fees school tuition stationery",
+"Other":""};
+const guess=n=>{const k=n.trim().toLowerCase();if(prefs.learn[k])return prefs.learn[k];const w=k.split(/[^a-z]+/);
+for(const [c,s] of Object.entries(RULES)){const l=s.split(" ");if(w.some(x=>x&&(l.includes(x)||l.includes(x.replace(/s$/,"")))))return c}return"Other"};
+const pad=n=>String(n).padStart(2,"0");
+const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const now=new Date(),first=new Date(now.getFullYear(),now.getMonth()-23,1);
+let view=new Date(now.getFullYear(),now.getMonth(),1),months={},prefs={cur:"₹",learn:{}},save,ready=false,queue=Promise.resolve();
+$("date").value=iso(now);$("date").max=iso(now);$("date").min=iso(first);
+const key=()=>iso(view).slice(0,7);
+const money=n=>prefs.cur+n.toLocaleString(undefined,{maximumFractionDigits:2});
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+function write(id,data){queue=queue.then(()=>save(id,data)).then(()=>$("status").textContent="",()=>$("status").textContent="Couldn’t save. Check your connection, then reload and check this entry.")}
+const saveMonth=k=>write(k,{items:months[k]});
+const savePrefs=()=>write("prefs",prefs);
+function render(){
+const items=(months[key()]||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
+$("month").textContent=view.toLocaleDateString(undefined,{month:"long",year:"numeric"});
+$("prev").disabled=view<=first;$("next").disabled=view>=new Date(now.getFullYear(),now.getMonth(),1);
+const sum=a=>a.reduce((s,x)=>s+x.amt,0),total=sum(items);
+$("total").textContent=money(total);$("cur").value=prefs.cur;
+$("today").textContent="Spent today: "+money(sum((months[iso(now).slice(0,7)]||[]).filter(x=>x.date===iso(now))));
+const by={};items.forEach(x=>by[x.cat]=(by[x.cat]||0)+x.amt);
+$("cats").replaceChildren(...Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,v])=>{
+const d=el("div",0,"cat"),r=el("div",0,"row between mute"),bar=el("div",0,"bar"),i=el("i");
+r.append(el("span",c),el("span",money(v)+" ("+Math.round(v/total*100)+"%)"));i.style.width=v/total*100+"%";bar.append(i);d.append(r,bar);return d}));
+let day="";const out=[];
+for(const x of items){
+if(x.date!==day){day=x.date;out.push(el("h2",new Date(day+"T00:00").toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})))}
+const row=el("div",0,"item"),info=el("div",x.name),sel=el("select"),del=el("button","✕");
+Object.keys(RULES).forEach(c=>sel.add(new Option(c,c)));sel.value=x.cat;sel.setAttribute("aria-label","Category");
+sel.onchange=()=>{x.cat=sel.value;prefs.learn[x.name.toLowerCase()]=x.cat;saveMonth(key());savePrefs();render()};
+del.setAttribute("aria-label","Delete "+x.name);
+del.onclick=()=>{if(del.textContent==="✕"){del.textContent="Delete?";return}const k=key();months[k]=months[k].filter(y=>y.id!==x.id);saveMonth(k);render()};
+info.append(el("br"),sel);row.append(info,el("strong",money(x.amt)),del);out.push(row)}
+if(!out.length&&ready)out.push(el("p","No expenses this month. Add one above.","mute"));
+$("list").replaceChildren(...out)}
+$("f").onsubmit=e=>{e.preventDefault();if(!ready)return;
+const name=$("name").value.trim(),amt=+$("amt").value,date=$("date").value;if(!name||!(amt>0))return;
+const k=date.slice(0,7);(months[k]=months[k]||[]).push({id:Date.now().toString(36),name,amt,date,cat:guess(name)});
+saveMonth(k);view=new Date(date+"T00:00");view.setDate(1);$("name").value=$("amt").value="";$("name").focus();render()};
+$("prev").onclick=()=>{view.setMonth(view.getMonth()-1);render()};
+$("next").onclick=()=>{view.setMonth(view.getMonth()+1);render()};
+$("cur").onchange=()=>{if(ready){prefs.cur=$("cur").value;savePrefs()}render()};
+const hide=()=>$("splash").hidden=true;
+setTimeout(hide,2500);$("splash").onclick=hide;
+function apply(id,data){if(id==="prefs")prefs={cur:data.cur||"₹",learn:{...data.learn}};else months[id]=(data.items||[]).map(x=>({...x}))}
+function done(){ready=true;$("add").disabled=false;$("status").textContent="";render()}
+try{
+for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith("exp:"))apply(k.slice(4),JSON.parse(localStorage.getItem(k)))}
+save=async(id,data)=>localStorage.setItem("exp:"+id,JSON.stringify(data));
+done();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+}catch(e){$("status").textContent="Couldn’t read saved expenses. Don’t clear website data; reload to try again."}
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+$("backup").onclick=async()=>{
+const f=new File([JSON.stringify({months,prefs})],"expenses-"+iso(new Date())+".json",{type:"application/json"});
+if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}return}
+const a=el("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click()};
+$("restore").onclick=()=>$("file").click();
+$("file").onchange=async e=>{try{
+const d=JSON.parse(await e.target.files[0].text());if(!d.months)throw 0;
+for(const k in d.months){const have=new Map((months[k]||[]).map(x=>[x.id,x]));d.months[k].forEach(x=>have.set(x.id,x));months[k]=[...have.values()];saveMonth(k)}
+apply("prefs",d.prefs||{});savePrefs();render();$("status").textContent="Backup restored."
+}catch(err){$("status").textContent="That file isn’t an expense backup."}e.target.value=""};
+</script></body></html>

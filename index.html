@@ -66,18 +66,36 @@ nav button{border:0;background:none;color:var(--mute);font-size:.85rem}nav butto
 #chips button{flex:none;padding:.5rem .9rem}
 #prev,#next,#sheet>button{width:2.75rem;height:2.75rem;flex:none;padding:0}
 #month{font-size:.95rem}
+
+:root:root{--bg:#15112a;--card:#231d42;--ink:#f7f4ff;--mute:#a59ec4;--line:#362e5e;--accent:#ffd166;--on:#231500}
+#p-home{display:flex;flex-direction:column;gap:.9rem}#p-home>*{flex:none}
+.pig{width:100%;height:auto;display:block}.coin{animation:drop 1.4s ease-in infinite alternate}
+#mascot{width:6.5rem;flex:none;border:0;background:none;padding:0}#mascot.hop{animation:hop .5s}
+#splash .pig{width:11rem;margin:0 auto 1.5rem}
+@keyframes drop{to{transform:translateY(13px)}}@keyframes hop{50%{transform:translateY(-14px) rotate(-6deg)}}
+@media(prefers-reduced-motion:reduce){.coin,#mascot.hop{animation:none}}
+#total{font-size:3.5rem;margin:0}
+#week{display:flex;gap:.45rem;text-align:center;font-size:.75rem;color:var(--mute)}#week i{display:block;width:.8rem;height:.8rem;border-radius:50%;background:var(--line);margin:auto}#week i.on{background:var(--accent)}#week .now{color:var(--ink);font-weight:700}
+#acts{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem}#acts button{border-radius:1.1rem;font-size:.85rem}#acts b{display:block;font-size:1.6rem}
+#nudge,#top button{width:100%;text-align:left;border-radius:1.1rem;padding:.9rem}#top{display:flex;flex-direction:column;gap:.5rem}
+#top button{display:flex;justify-content:space-between}
 </style></head><body>
-<div id="splash"><p id="quote"></p><p id="by"></p></div>
+<div id="splash"><svg class="pig" viewBox="0 0 120 100" role="img" aria-label="Gullak the piggy bank"><circle class="coin" cx="55" cy="10" r="9" fill="#ffd166" stroke="#c99a2e" stroke-width="3"/><path d="M30 78v14h13V82M72 82v10h13V76" fill="#2fbfa5"/><ellipse cx="57" cy="55" rx="43" ry="33" fill="#4fd8bd"/><path d="M76 29l15-12 3 23z" fill="#2fbfa5"/><rect x="91" y="46" width="21" height="24" rx="10" fill="#9aefdc"/><path d="M99 54v8M105 54v8M45 26h21M15 49q-13-3-7-13" stroke="#135c50" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="80" cy="47" r="4" fill="#10241f"/><path class="mouth" d="M75 68q7 7 15 1" stroke="#10241f" stroke-width="3" fill="none" stroke-linecap="round"/></svg><p id="quote"></p><p id="by"></p></div>
 <main>
 <div class="row between"><button id="prev" aria-label="Previous cycle">‹</button><strong id="month"></strong><button id="next" aria-label="Next cycle">›</button></div>
 <p class="mute" id="status" role="status">Loading your expenses…</p>
 <section class="page" id="p-home">
-<div class="row between"><p id="total"></p><select id="cur" aria-label="Currency"><option>₹</option><option>$</option><option>€</option><option>£</option><option>¥</option><option>AED </option></select></div>
-<p class="mute" id="left"></p><div id="days"></div><p class="mute" id="today"></p><p class="mute" style="margin-top:2rem">Version 4</p>
+<div class="row between"><strong id="streak"></strong><div id="week"></div></div>
+<div class="row between"><div><p class="mute" id="hello"></p><p id="total"></p></div><button id="mascot" aria-label="Say hi to Gullak"><svg class="pig" viewBox="0 0 120 100" role="img" aria-label="Gullak the piggy bank"><circle class="coin" cx="55" cy="10" r="9" fill="#ffd166" stroke="#c99a2e" stroke-width="3"/><path d="M30 78v14h13V82M72 82v10h13V76" fill="#2fbfa5"/><ellipse cx="57" cy="55" rx="43" ry="33" fill="#4fd8bd"/><path d="M76 29l15-12 3 23z" fill="#2fbfa5"/><rect x="91" y="46" width="21" height="24" rx="10" fill="#9aefdc"/><path d="M99 54v8M105 54v8M45 26h21M15 49q-13-3-7-13" stroke="#135c50" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="80" cy="47" r="4" fill="#10241f"/><path class="mouth" d="M75 68q7 7 15 1" stroke="#10241f" stroke-width="3" fill="none" stroke-linecap="round"/></svg></button></div>
+<p id="left"></p><div id="days"></div><p class="mute" id="today"></p>
+<div id="acts"><button data-go="add"><b>＋</b>Log expense</button><button data-go="plan"><b>🧾</b>Bills</button><button data-go="plan"><b>🎯</b>Goals</button></div>
+<button id="nudge"></button>
+<p class="mute">Top pockets</p><div id="top"></div><p class="mute">Version 5</p>
 </section>
 <section class="page" id="p-pockets" hidden><div id="cats"></div></section>
 <section class="page" id="p-history" hidden><div id="list"></div></section>
 <section class="page" id="p-plan" hidden><div id="extra"></div>
+<p class="mute">Currency <select id="cur" aria-label="Currency"><option>₹</option><option>$</option><option>€</option><option>£</option><option>¥</option><option>AED </option></select></p>
 <div class="row" style="margin-top:2rem"><button id="backup">Back up</button><button id="restore">Restore</button><input type="file" id="file" accept=".json,application/json" hidden></div></section>
 <nav><button data-p="home" class="on">Home</button><button data-p="pockets">Pockets</button><button id="plus" class="primary" aria-label="Add expense">+</button><button data-p="history">History</button><button data-p="plan">Plan</button></nav>
 </main>
@@ -150,6 +168,20 @@ out.push(el("h2","Goals"));
 prefs.goals.forEach((g,i)=>line(g.name+": "+money(g.saved)+" of "+money(g.target),g.saved>=g.target?"Remove":"+ Save",()=>{if(g.saved>=g.target){prefs.goals.splice(i,1);done();return}const x=num("Amount saved");if(x){g.saved+=x;done()}}));
 line("Save towards something","+ Goal",()=>{const name=prompt("Goal name");if(!name)return;const target=num("Target amount");if(target){prefs.goals.push({name,target,saved:0});done()}});
 box.replaceChildren(...out)}
+const ICON={"Food & drink":"🍜","Groceries":"🛒","Transport":"🛺","Bills & home":"🏠","Health":"💊","Shopping":"🛍️","Fun":"🎉","Education":"📚","Other":"✨"};
+const go=p=>document.querySelector("nav [data-p="+p+"]").click();
+function home(items){const t=new Date(),h=t.getHours(),has=new Set(all().map(x=>x.date));
+$("hello").textContent="Good "+(h<12?"morning":h<17?"afternoon":"evening")+(prefs.name?", "+prefs.name:"")+" 👋";
+let n=0,d=new Date();if(!has.has(iso(d)))d.setDate(d.getDate()-1);while(has.has(iso(d))){n++;d.setDate(d.getDate()-1)}
+$("streak").textContent="🔥 "+n;
+$("week").replaceChildren(..."SMTWTFS".split("").map((c,i)=>{const x=new Date();x.setDate(x.getDate()-t.getDay()+i);const e=el("span",c,i===t.getDay()?"now":"");e.append(el("i",0,has.has(iso(x))?"on":""));return e}));
+const B=prefs.budget,free=B-Object.values(prefs.env).reduce((a,b)=>a+b,0);
+document.querySelector("#mascot .mouth").setAttribute("d",B&&total_(items)>B?"M75 72q7 -7 15 -1":"M75 68q7 7 15 1");
+$("nudge").textContent=!B?"💰 Set a budget to see what’s left →":free>0?"👛 "+money(free)+" isn’t in a pocket yet. Assign →":"✅ Budget planned. Check your bills →";
+$("nudge").onclick=()=>!B?$("total").click():go(free>0?"pockets":"plan");
+const by={};items.forEach(x=>by[x.cat]=(by[x.cat]||0)+x.amt);
+const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([c,v])=>{const b=el("button");b.append(el("span",ICON[c]+" "+c),el("strong",money(v)));b.onclick=()=>go("pockets");return b});
+$("top").replaceChildren(...(top.length?top:[el("p","Gullak is waiting for your first expense.","mute")]))}
 function render(){
 const items=inCycle(view).sort((a,b)=>b.date.localeCompare(a.date));
 const f=d=>d.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"2-digit"}),end=shift(view,1);end.setDate(end.getDate()-1);$("month").textContent=f(view)+" – "+f(end);
@@ -164,7 +196,7 @@ $("today").textContent="Spent today: "+money(sum((months[iso(now).slice(0,7)]||[
 const by={};items.forEach(x=>by[x.cat]=(by[x.cat]||0)+x.amt);
 $("cats").replaceChildren(...Object.keys(RULES).map(c=>{
 const v=by[c]||0,L=prefs.env[c],d=el("button",0,"env"+(L&&v>L?" over":""));d.style.setProperty("--c","hsl("+Object.keys(RULES).indexOf(c)*40+" 70% 65%)");
-d.append(el("span",c),el("b",money(L?Math.abs(L-v):v)),el("span",L?(v>L?"over ":"left of ")+money(L):"spent · set limit","mute"));
+d.append(el("span",ICON[c]+" "+c),el("b",money(L?Math.abs(L-v):v)),el("span",L?(v>L?"over ":"left of ")+money(L):"spent · set limit","mute"));
 d.onclick=()=>ask("Monthly limit for "+c,L,x=>prefs.env[c]=x);return d}));
 let day="";const out=[];
 for(const x of items){
@@ -176,7 +208,7 @@ del.setAttribute("aria-label","Delete "+x.name);
 del.onclick=()=>{if(del.textContent==="✕"){del.textContent="Delete?";return}const k=x.date.slice(0,7);months[k]=months[k].filter(y=>y.id!==x.id);saveMonth(k);render()};
 info.append(el("br"),sel);row.append(info,el("strong",money(x.amt)),del);out.push(row)}
 if(!out.length&&ready)out.push(el("p","No expenses this month. Add one above.","mute"));
-$("list").replaceChildren(...out);extras(items)}
+$("list").replaceChildren(...out);extras(items);home(items)}
 $("f").onsubmit=e=>{e.preventDefault();if(!ready)return;
 const name=$("name").value.trim(),amt=+$("amt").value,date=$("date").value;if(!(amt>0))return;const cat=picked||guess(name);
 const k=date.slice(0,7);(months[k]=months[k]||[]).push({id:Date.now().toString(36),name:name||cat,amt,date,cat});
@@ -188,12 +220,15 @@ $("name").oninput=$("amt").oninput=$("date").onchange=hint;
 Object.keys(RULES).forEach(c=>{const b=el("button",c);b.type="button";b.onclick=()=>{picked=c;hint()};$("chips").append(b)});
 ["1","2","3","4","5","6","7","8","9",".","0","⌫"].forEach(k=>{const b=el("button",k);b.type="button";b.onclick=()=>{let v=$("amt").value;v=k==="⌫"?v.slice(0,-1):v+k;if(/^\d{0,8}(\.\d{0,2})?$/.test(v))$("amt").value=v;hint()};$("keys").append(b)});
 document.querySelectorAll("nav [data-p]").forEach(t=>t.onclick=()=>{document.querySelectorAll("nav [data-p]").forEach(x=>{x.classList.toggle("on",x===t);$("p-"+x.dataset.p).hidden=x!==t})});
+$("mascot").onclick=()=>{const m=$("mascot");m.classList.remove("hop");void m.offsetWidth;m.classList.add("hop")};
+$("hello").onclick=()=>{if(!ready)return;const v=prompt("What should Gullak call you?",prefs.name||"");if(v!==null){prefs.name=v.trim().slice(0,20);savePrefs();render()}};
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>b.dataset.go==="add"?$("plus").click():go("plan"));
 $("prev").onclick=()=>{view.setMonth(view.getMonth()-1);render()};
 $("next").onclick=()=>{view.setMonth(view.getMonth()+1);render()};
 $("cur").onchange=()=>{if(ready){prefs.cur=$("cur").value;savePrefs()}render()};
 const hide=()=>$("splash").hidden=true;
 setTimeout(hide,2500);$("splash").onclick=hide;
-function apply(id,data){if(id==="prefs")prefs={cur:data.cur||"₹",learn:{...data.learn},budget:+data.budget||0,env:{...data.env},payday:data.payday||1,bills:[...(data.bills||[])],goals:[...(data.goals||[])]};else months[id]=(data.items||[]).map(x=>({...x}))}
+function apply(id,data){if(id==="prefs")prefs={cur:data.cur||"₹",learn:{...data.learn},budget:+data.budget||0,env:{...data.env},name:data.name||"",payday:data.payday||1,bills:[...(data.bills||[])],goals:[...(data.goals||[])]};else months[id]=(data.items||[]).map(x=>({...x}))}
 function done(){view=ready?view:startOf(new Date());ready=true;$("add").disabled=false;$("status").textContent="";render()}
 try{
 for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith("exp:"))apply(k.slice(4),JSON.parse(localStorage.getItem(k)))}
